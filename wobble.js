@@ -2,8 +2,9 @@ export const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 export const damp = (value, target, rate, dt) => target + (value - target) * Math.exp(-rate * dt)
 export const speedFactor = speed => clamp((speed - 50) / 42, 0, 1.2)
 
-const LEVELS = { Off: 0, Rare: 0.35, Normal: 1, Chaos: 3 }
+const LEVELS = { Off: 0, Rare: 0.35, Normal: 1, Chaos: 5 }
 const MIN_SPEED = 16
+const DIRT_SPEED = 28
 const random = (min, max) => min + (max - min) * Math.random()
 
 export class Wobble {
@@ -19,6 +20,7 @@ export class Wobble {
     this.pull = 0
     this.steer = 0
     this.throttle = 0
+    this.wild = 0
     this.cooldown = 6
     this.maxedTime = 0
   }
@@ -43,11 +45,10 @@ export class Wobble {
   }
 
   chance(bike, level) {
-    const fast = speedFactor(bike.v)
+    const speed = clamp((bike.v - 28) / 45, 0, 1.3)
     const chop = Math.max(0, this.throttle - bike.thr - 0.45)
-    const leaning = Math.min(1, Math.abs(bike.lv) * 1.5)
-    const extra = 2.5 * bike.brk + 3 * leaning + 5 * chop + 2 * bike.rough
-    return LEVELS[level] * 0.02 * fast * fast * (1 + extra)
+    const riding = 0.12 * this.wild + 0.05 * bike.brk + 0.1 * chop
+    return LEVELS[level] * speed * (0.008 * speed + riding)
   }
 
   land(bike, steer, level) {
@@ -64,6 +65,7 @@ export class Wobble {
   update(dt, bike, steer, level) {
     this.throttle = damp(this.throttle, bike.thr, 3, dt)
     this.steer = damp(this.steer, Math.abs(steer), 3.2, dt)
+    this.wild = damp(this.wild, Math.min(1, Math.abs(bike.lv) * 1.5 + bike.slip), 2, dt)
 
     if (!LEVELS[level]) this.active = false
     if (!this.active) this.idle(dt, bike, level)
@@ -73,14 +75,19 @@ export class Wobble {
   idle(dt, bike, level) {
     const fast = speedFactor(bike.v)
     this.pull = damp(this.pull, 0, 5, dt)
-    this.cooldown -= dt
+    this.cooldown -= dt * Math.sqrt(LEVELS[level])
 
     if (this.size > 0.12 && bike.v > MIN_SPEED && LEVELS[level]) {
       this.start(this.size, fast)
       return
     }
 
-    const bump = Math.abs(bike.thump) > 0.5 ? 0.004 * fast * fast * LEVELS[level] : 0
+    if (bike.rough > 0.3 && bike.v > DIRT_SPEED && LEVELS[level]) {
+      this.start(random(0.4, 0.6), fast)
+      return
+    }
+
+    const bump = Math.abs(bike.thump) > 0.5 ? 0.0008 * fast * fast * LEVELS[level] : 0
     if (this.cooldown <= 0 && Math.random() < this.chance(bike, level) * dt + bump) {
       this.start(random(0.2, 0.32), fast)
     } else {
@@ -138,13 +145,13 @@ export class Wobble {
 
     if (offGas > 0.5 && relaxed > 0.8) this.damping += 0.04 * dt
 
-    const worse = this.growth + 0.1 * fast + 0.17 * onGas + 1.15 * bike.brk + 0.55 * fighting
+    const worse = this.growth + 0.1 * fast + 0.17 * onGas + 1.15 * bike.brk + 0.55 * fighting + 0.8 * bike.rough
     const better = 0.1 * relaxed
       + offGas * (0.252 + 0.468 * relaxed + 0.12 * bike.tuck * relaxed + 0.25 * bike.rear)
       + 0.9 * slow
 
     const change = this.size * (worse - better * this.damping)
-    if (this.time < 0.9 && this.size < this.target) return Math.max(change, this.target / 0.7)
+    if (this.time < 0.9 && this.size < this.target) return Math.max(change, this.target / (bike.rough > 0.3 ? 0.3 : 0.7))
     return change
   }
 
@@ -154,9 +161,10 @@ export class Wobble {
   }
 
   tip(bike) {
-    if (bike.brk > 0.08) return 'Off the front brake'
-    if (bike.thr > 0.45) return 'Ease off the gas'
-    if (this.steer > 0.32) return "Don't fight the bars"
-    return 'Stay loose, let it settle'
+    if (bike.rough > 0.3) return 'Get off the dirt'
+    if (bike.brk > 0.08) return 'Let go of the brake'
+    if (bike.thr > 0.45) return 'Get off the gas'
+    if (this.steer > 0.32) return 'Loosen up'
+    return 'Ride it out'
   }
 }

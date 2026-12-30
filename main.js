@@ -10,9 +10,9 @@ export default function (game, mod) {
       name: 'Death wobbles',
       choice: ['Off', 'Rare', 'Normal', 'Chaos'],
       value: 'Normal',
-      about: "Ease off the gas, stay off the front brake and don't fight the bars."
+      about: 'How often the bars start shaking.'
     },
-    help: { name: 'Help on screen', switch: true, about: 'Shows what to do during a wobble.' }
+    help: { name: 'Tips', switch: true, about: 'Tells you what to do when it starts shaking.' }
   })
 
   const bike = game.get('main.S')
@@ -26,7 +26,8 @@ export default function (game, mod) {
   const bars = new Bars(game.three)
   const hud = new Hud(game.screen.layer())
 
-  const enabled = () => settings.wobble !== 'Off' && !state.trial && !course()
+  const menuOpen = () => document.querySelector('#modm.on') !== null
+  const enabled = () => settings.wobble !== 'Off' && !state.trial && !course() && !menuOpen()
 
   let lastLanding = 0
   let lastSide = 0
@@ -133,7 +134,7 @@ export default function (game, mod) {
     }
     lastSide = side
 
-    if (active && settings.help && wobble.size > 0.08) hud.show(wobble.tip(bike), wobble.size)
+    if (active && settings.help && wobble.size > 0.08) hud.show(wobble.tip(bike))
     else hud.hide()
   })
 
