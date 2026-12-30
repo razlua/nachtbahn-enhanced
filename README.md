@@ -4,9 +4,14 @@
 
 Death wobbles for [NACHTBAHN](https://motatodev.itch.io/nachtbahn), and a pile of other stuff I wanted in the game.
 
-There's no dice roll that decides when you wobble. Weave at 290, land a wheelie crooked or run onto the grass and the bars start slapping. Your hands, the clamp, the phone and the key all move with them. Hold a long bend at 240 and nothing happens, because you didn't do anything stupid.
+## Why these wobbles
 
-**How to save it:** get off the gas, leave the front brake alone, don't fight the bars. Rear brake helps when you're really moving. Stay on the gas at 290 and you're going down.
+- **You cause them.** No random timer. Weave at 290, land a wheelie crooked or run onto the grass and the bars start slapping. Hold a long bend at 240 and nothing happens, because you didn't do anything stupid.
+- **It's actual steering.** Front wheel load, fork, tyre grip and speed get worked out 120 times a second. Lift the front, brake or hit a bump and the bars react to that.
+- **The whole front end moves.** Bars, clamp, phone and key swing together and your hands stay on the grips. It's not just camera shake.
+- **You save them like you would for real.** Off the gas, off the front brake, don't fight the bars. Rear brake helps when you're really moving. Stay on the gas at 290 and you're going down.
+- **Every bike shakes differently.** Weight, fork and damping are set per bike.
+- **No meter on your screen.** You feel it in the bars. There's a one-line tip if you want it, and you can turn that off.
 
 ## What else is in it
 
@@ -46,6 +51,8 @@ Made for 1.7.1, needs the full game.
 4. Turn it on and hit Start modded
 
 If you run another wobble or camera mod, turn that off first. They'll fight over the same bars.
+
+The game might say `[object Object] and [object Object] change the same thing` when you start. Ignore it, that's the game tripping over its own names.
 
 Found a bug or got an idea? [Open an issue](https://github.com/razlua/nachtbahn-enhanced/issues).
 
