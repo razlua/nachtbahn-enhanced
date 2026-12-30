@@ -1,3 +1,5 @@
+import { Clamp } from './clamp.js'
+
 export class Bars {
   constructor(THREE) {
     this.axis = new THREE.Vector3(0, 0.914, 0.406)
@@ -5,6 +7,9 @@ export class Bars {
     this.offset = new THREE.Vector3()
     this.matrix = new THREE.Matrix4()
     this.hands = [new THREE.Matrix4(), new THREE.Matrix4()]
+    this.key = new THREE.Vector3(0, -0.137, -0.25)
+    this.tag = new THREE.Matrix4()
+    this.clamp = new Clamp()
     this.original = new Map()
     this.angle = 0
   }
@@ -14,6 +19,11 @@ export class Bars {
     this.matrix.makeRotationAxis(this.axis, angle)
     this.offset.copy(this.stem).applyMatrix4(this.matrix)
     this.matrix.setPosition(this.stem.clone().sub(this.offset))
+
+    const keyAt = this.key.clone().applyMatrix4(this.matrix)
+    this.tag.makeRotationAxis(this.axis, angle * 0.35)
+    this.tag.setPosition(keyAt.sub(this.key.clone().applyMatrix4(this.tag)))
+    this.clamp.turn(meshes, angle ? this.matrix : null, this.tag)
 
     for (const mesh of meshes) {
       if (mesh.name !== 'bars') continue
@@ -39,5 +49,10 @@ export class Bars {
       matrix.decompose(mesh.position, mesh.quaternion, mesh.scale)
     }
     this.original.clear()
+  }
+
+  remove() {
+    this.reset()
+    this.clamp.reset()
   }
 }

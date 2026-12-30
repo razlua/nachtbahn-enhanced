@@ -1,4 +1,4 @@
-import { Wobble, clamp, damp, speedFactor } from './wobble.js'
+import { Wobble, damp, speedFactor } from './wobble.js'
 import { Bars } from './bars.js'
 import { Hud } from './hud.js'
 
@@ -43,10 +43,7 @@ export default function (game, mod) {
 
     const steer = input[2]
     const controls = [...input]
-    if (wobble.active) {
-      const pull = wobble.pull * (0.004 + 0.022 * wobble.size)
-      controls[2] = clamp(steer * (1 - 0.35 * wobble.size) + pull, -1, 1)
-    }
+    controls[2] = wobble.control(steer)
 
     const before = bike.wob
     const inAir = bike.lift > 0
@@ -71,7 +68,10 @@ export default function (game, mod) {
     const result = wobble.update(dt, bike, steer, settings.wobble)
     bike.wob = wobble.size
     if (result === 'saved') game.score.points += 50 * Math.round(6 + 10 * speedFactor(bike.v))
-    if (wobble.active) bike.psi += 0.3 * bike.wob * wobble.swing / Math.max(1, bike.v * 0.06) * dt
+    if (wobble.active) {
+      bike.psi += 0.6 * bike.wob * wobble.swing / Math.max(1, bike.v * 0.06) * dt
+      bike.v = Math.max(0, bike.v - 3 * bike.wob * dt)
+    }
   })
 
   function withoutShake(fn) {
@@ -139,7 +139,7 @@ export default function (game, mod) {
   })
 
   mod.onOff(() => {
-    bars.reset()
+    bars.remove()
     if (hadPose) rig.pose = pose
     else delete rig.pose
   })
