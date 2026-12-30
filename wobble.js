@@ -1,8 +1,8 @@
 import { SteeringMotion, STEERING_LIMIT } from './steering.js'
 
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
-export const damp = (x, target, rate, dt) => target + (x - target) * Math.exp(-rate * dt)
-export const speedFactor = speed => clamp((speed - 50) / 42, 0, 1.2)
+export const near = (x, target, rate, dt) => target + (x - target) * Math.exp(-rate * dt)
+export const LOCK = STEERING_LIMIT
 
 export class Wobble {
   constructor() {
@@ -18,7 +18,7 @@ export class Wobble {
   }
 
   start(size) {
-    this.motion.angle = STEERING_LIMIT * size
+    this.motion.angle = LOCK * size
     this.motion.velocity = 0
     this.size = this.motion.amplitude = Math.abs(size)
     this.on = true
@@ -37,7 +37,7 @@ export class Wobble {
     }
     const motion = this.motion
     motion.step(dt, bike, rider, how, id, impact, this.landing(bike))
-    this.fight = damp(this.fight, Math.abs(rider.steer), 3.2, dt)
+    this.fight = near(this.fight, Math.abs(rider.steer), 3.2, dt)
     this.pull = clamp(24 * motion.roll, -1, 1)
     this.size = Math.min(0.98, motion.amplitude)
     if (motion.skid >= 1) {
@@ -59,12 +59,12 @@ export class Wobble {
     }
   }
 
-  get active() {
-    return this.on
+  shake() {
+    return this.swing
   }
 
   get swing() {
-    return this.size ? clamp(this.motion.angle / (STEERING_LIMIT * this.size), -1, 1) : 0
+    return this.size ? clamp(this.motion.angle / (LOCK * this.size), -1, 1) : 0
   }
 
   get needsHelp() {
@@ -76,12 +76,22 @@ export class Wobble {
     return clamp(steer * (1 - 0.75 * strength) + this.pull * 0.054 * strength * strength, -1, 1)
   }
 
-  tip(bike) {
+  advice(bike, rider) {
     if (bike.rough > 0.3) return 'Get back on the road'
+    if (rider.none > 0.2 || rider.one > 0.2) return 'Grab the bars'
     if (bike.brk > 0.08) return 'Let go of the brake'
     if (bike.thr > 0.45) return 'Get off the gas'
     if (this.fight > 0.32) return 'Loosen up'
     if (bike.v > 62 && bike.rear < 0.1) return 'Use the rear brake'
     return 'Ride it out'
   }
+}
+
+export function reach(c, wobble, rider, busy) {
+  if (rider.none > 0.15) {
+    c.gas = c.front = c.wheelie = 0
+    c.steer *= 0.3
+  } else c.steer *= 1 - 0.25 * busy
+  c.steer = wobble.control(c.steer)
+  return c
 }
