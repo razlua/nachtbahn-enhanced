@@ -1,0 +1,43 @@
+export class Bars {
+  constructor(THREE) {
+    this.axis = new THREE.Vector3(0, 0.914, 0.406)
+    this.stem = new THREE.Vector3(0, -0.17, -0.335)
+    this.offset = new THREE.Vector3()
+    this.matrix = new THREE.Matrix4()
+    this.hands = [new THREE.Matrix4(), new THREE.Matrix4()]
+    this.original = new Map()
+    this.angle = 0
+  }
+
+  turn(meshes, angle) {
+    this.angle = angle
+    this.matrix.makeRotationAxis(this.axis, angle)
+    this.offset.copy(this.stem).applyMatrix4(this.matrix)
+    this.matrix.setPosition(this.stem.clone().sub(this.offset))
+
+    for (const mesh of meshes) {
+      if (mesh.name !== 'bars') continue
+      if (!this.original.has(mesh)) {
+        if (!angle) continue
+        mesh.updateMatrix()
+        mesh.matrixAutoUpdate = false
+        this.original.set(mesh, mesh.matrix.clone())
+      }
+      mesh.matrix.multiplyMatrices(this.matrix, this.original.get(mesh))
+      mesh.matrixWorldNeedsUpdate = true
+    }
+    if (!angle && this.original.size) this.reset()
+  }
+
+  moveHands(hands) {
+    return this.hands.map((matrix, i) => matrix.multiplyMatrices(this.matrix, hands[i]))
+  }
+
+  reset() {
+    for (const [mesh, matrix] of this.original) {
+      mesh.matrixAutoUpdate = true
+      matrix.decompose(mesh.position, mesh.quaternion, mesh.scale)
+    }
+    this.original.clear()
+  }
+}
