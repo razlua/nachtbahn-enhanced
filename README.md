@@ -71,4 +71,6 @@ The game might say `[object Object] and [object Object] change the same thing` w
 
 Found a bug or got an idea? [Open an issue](https://github.com/razlua/nachtbahn-enhanced/issues).
 
+You can use the mod and look at the code. Don't reupload it or use the code in your own mod without asking raz first.
+
 Fan mod by raz. NACHTBAHN belongs to motatodev.
