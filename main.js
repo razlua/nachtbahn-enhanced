@@ -30,11 +30,12 @@ export default function (game, mod) {
   const enabled = () => settings.wobble !== 'Off' && !state.trial && !course() && !menuOpen()
 
   let lastLanding = 0
-  let lastSide = 0
+  const motion = wobble.motion
   let sway = 0
 
   game.on('start', () => {
     wobble.reset()
+    lastLanding = 0
     sway = 0
   })
 
@@ -87,7 +88,10 @@ export default function (game, mod) {
   game.change('chain.bikeOn', bikeOn => function (target) {
     if (target !== bike || !enabled()) return bikeOn.apply(this, arguments)
     const pose = withoutShake(() => bikeOn.apply(this, arguments))
-    const shake = 0.5 * bike.wob * wobble.swing + sway
+    const shake = 0.16 * bike.wob * wobble.swing + motion.roll * 14 + sway
+    pose[1] -= motion.dip * 0.033
+    pose[2] -= motion.recoil / 3
+    pose[3] -= motion.dip * 0.055
     pose[4] += shake * 0.055
     pose[5] += shake * 0.05
     return pose
@@ -97,7 +101,7 @@ export default function (game, mod) {
     if (crash || !enabled()) return rideAngles.apply(this, arguments)
     const angles = withoutShake(() => rideAngles.apply(this, arguments))
     const shake = amount * bike.wob * wobble.swing
-    return [angles[0], angles[1], angles[2] + shake * (0.01 + 0.006 * bike.wob) - 0.05 * sway]
+    return [angles[0] + motion.recoil * 0.22, angles[1], angles[2] + shake * 0.004 + motion.roll * 0.4 - 0.05 * sway]
   })
 
   const hadPose = Object.hasOwn(rig, 'pose')
@@ -115,26 +119,18 @@ export default function (game, mod) {
 
   game.on('before', time => {
     const dt = Math.min(0.05, time)
-    const active = state.mode === 'ride' && enabled() && wobble.active
+    const riding = state.mode === 'ride' && enabled()
+    const active = riding && wobble.active
+    const moving = riding && (active || Math.abs(motion.tag) > 0.002)
     const paused = state.mode === 'pause'
 
     sway = damp(sway, active ? wobble.pull * (0.1 + 0.3 * bike.wob) : 0, 7, dt)
-    if (!paused) bars.turn(mount.now?.meshes || [], active ? MAX_ANGLE * bike.wob * wobble.swing : 0)
+    if (!paused && !riding && (wobble.active || motion.recoil || motion.dip || motion.tag)) wobble.reset()
+    if (!paused) bars.turn(mount.now?.meshes || [], active ? MAX_ANGLE * bike.wob * wobble.swing : 0, moving ? motion : null)
 
-    const side = Math.sign(wobble.swing)
-    if (active && side !== lastSide && bike.wob > 0.1) {
-      sound.do('hit', {
-        low: 95,
-        end: 55,
-        len: 0.05,
-        gain: 0.01 + 0.13 * bike.wob,
-        body: 320,
-        crack: 0.05 + 0.4 * bike.wob
-      })
-    }
-    lastSide = side
+    if (active) motion.sound(sound)
 
-    if (active && settings.help && wobble.size > 0.08) hud.show(wobble.tip(bike))
+    if (active && settings.help && motion.kind !== 'headshake' && wobble.size > 0.08) hud.show(wobble.tip(bike))
     else hud.hide()
   })
 

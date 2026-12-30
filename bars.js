@@ -12,18 +12,21 @@ export class Bars {
     this.clamp = new Clamp()
     this.original = new Map()
     this.angle = 0
+    this.flex = new THREE.Matrix4()
+    this.wrist = 0
   }
 
-  turn(meshes, angle) {
+  turn(meshes, angle, motion) {
+    this.wrist = motion ? 0.10 * (motion.wrist - motion.previous) : 0
     this.angle = angle
     this.matrix.makeRotationAxis(this.axis, angle)
     this.offset.copy(this.stem).applyMatrix4(this.matrix)
     this.matrix.setPosition(this.stem.clone().sub(this.offset))
 
     const keyAt = this.key.clone().applyMatrix4(this.matrix)
-    this.tag.makeRotationAxis(this.axis, angle * 0.35)
+    this.tag.makeRotationAxis(this.axis, angle * 0.35 + (motion ? 0.28 * motion.tag : 0))
     this.tag.setPosition(keyAt.sub(this.key.clone().applyMatrix4(this.tag)))
-    this.clamp.turn(meshes, angle ? this.matrix : null, this.tag)
+    this.clamp.turn(meshes, angle || motion ? this.matrix : null, this.tag)
 
     for (const mesh of meshes) {
       if (mesh.name !== 'bars') continue
@@ -40,7 +43,11 @@ export class Bars {
   }
 
   moveHands(hands) {
-    return this.hands.map((matrix, i) => matrix.multiplyMatrices(this.matrix, hands[i]))
+    return this.hands.map((matrix, i) => {
+      matrix.multiplyMatrices(this.matrix, hands[i])
+      if (this.wrist) matrix.multiply(this.flex.makeRotationX((i ? 1 : -1) * this.wrist))
+      return matrix
+    })
   }
 
   reset() {

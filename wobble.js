@@ -1,3 +1,5 @@
+import { SteeringMotion } from './steering.js'
+
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 export const damp = (value, target, rate, dt) => target + (value - target) * Math.exp(-rate * dt)
 export const speedFactor = speed => clamp((speed - 50) / 42, 0, 1.2)
@@ -10,6 +12,7 @@ const random = (min, max) => min + (max - min) * Math.random()
 
 export class Wobble {
   constructor() {
+    this.motion = new SteeringMotion()
     this.reset()
   }
 
@@ -17,7 +20,7 @@ export class Wobble {
     this.active = false
     this.size = 0
     this.time = 0
-    this.phase = 0
+    this.motion.reset()
     this.pull = 0
     this.steer = 0
     this.throttle = 0
@@ -29,7 +32,7 @@ export class Wobble {
     this.maxedTime = 0
   }
 
-  start(size, fast) {
+  start(size, fast = 0.5, source = 'hit', offset = 0) {
     const type = Math.random()
     const bad = type < 0.05 + 0.1 * fast
     const mild = type > 0.75
@@ -46,6 +49,7 @@ export class Wobble {
     this.kickTimer = random(0.8, 2)
     this.pullSide = Math.random() < 0.5 ? -1 : 1
     this.pullTimer = random(1, 2)
+    this.motion.begin(this.target, fast, type, this.pullSide, source, offset)
   }
 
   chance(bike, level) {
@@ -80,11 +84,17 @@ export class Wobble {
     const speed = clamp(bike.v / 30, 0.15, 1)
     if (Math.random() < chance * speed * Math.sqrt(LEVELS[level])) {
       const size = clamp(0.18 + 0.08 * bike.land + 0.8 * lean, 0.18, 0.5) + 0.35 * long
-      this.start(Math.min(0.8, size), speedFactor(bike.v))
+      this.start(Math.min(0.8, size), speedFactor(bike.v), 'landing', steer + 2 * bike.lean)
     }
   }
 
   update(dt, bike, steer, level) {
+    const result = this.advance(dt, bike, steer, level)
+    this.motion.step(dt, bike, this.active, this.size, this.time)
+    return result
+  }
+
+  advance(dt, bike, steer, level) {
     this.throttle = damp(this.throttle, bike.thr, 3, dt)
     this.steer = damp(this.steer, Math.abs(steer), 3.2, dt)
     this.watchLean(dt, bike, level)
@@ -100,18 +110,18 @@ export class Wobble {
     this.cooldown -= dt * Math.sqrt(LEVELS[level])
 
     if (this.size > 0.12 && bike.v > MIN_SPEED && LEVELS[level]) {
-      this.start(this.size, fast)
+      this.start(this.size, fast, 'hit', bike.lean)
       return
     }
 
     if (bike.rough > 0.3 && bike.v > DIRT_SPEED && LEVELS[level]) {
-      this.start(random(0.4, 0.6), fast)
+      this.start(random(0.4, 0.6), fast, 'dirt', bike.lean)
       return
     }
 
     const bump = Math.abs(bike.thump) > 0.5 ? 0.0008 * fast * fast * LEVELS[level] : 0
     if (this.cooldown <= 0 && Math.random() < this.chance(bike, level) * dt + bump) {
-      this.start(random(0.2, 0.32) + 0.35 * this.weaving * clamp((bike.v - 62) / 15, 0, 1), fast)
+      this.start(random(0.2, 0.32) + 0.35 * this.weaving * clamp((bike.v - 62) / 15, 0, 1), fast, bump ? 'bump' : 'weave', bike.lean)
     } else {
       this.size = Math.max(0, this.size - dt * (0.42 + 0.5 * (1 - bike.thr)))
     }
@@ -120,7 +130,6 @@ export class Wobble {
   shake(dt, bike) {
     const fast = speedFactor(bike.v)
     this.time += dt
-    this.phase += dt * 2 * Math.PI * (7.2 - 2.4 * this.size)
 
     this.pullTimer -= dt
     if (this.pullTimer <= 0) {
@@ -129,7 +138,8 @@ export class Wobble {
     }
     this.pull = damp(this.pull, this.pullSide, 3, dt)
 
-    this.size += this.change(dt, bike, fast) * dt
+    const change = this.change(dt, bike, fast)
+    this.size = this.motion.grow(this.size, this.target, this.time, change, bike, dt)
 
     this.kickTimer -= dt * (0.5 + 0.5 * fast)
     if (this.kickTimer <= 0) {
@@ -174,9 +184,7 @@ export class Wobble {
     const rearBrake = (0.25 + 0.35 * hard) * bike.rear
     const better = 0.1 * relaxed * onRoad + offGas * (settle * (1 - 0.65 * hard) + rearBrake) + 0.9 * slow * (1 - 0.8 * bike.rough)
 
-    const change = this.size * (worse - better * this.damping)
-    if (this.time < 0.9 && this.size < this.target) return Math.max(change, this.target / (bike.rough > 0.3 ? 0.3 : 0.7))
-    return change
+    return this.size * (worse - better * this.damping)
   }
 
   control(steer) {
@@ -185,8 +193,7 @@ export class Wobble {
   }
 
   get swing() {
-    const wave = Math.sin(this.phase) + 0.12 * Math.sin(this.phase * 1.63 + 1)
-    return clamp(wave * (1 + 0.25 * this.size), -1, 1)
+    return this.motion.swing
   }
 
   tip(bike) {
