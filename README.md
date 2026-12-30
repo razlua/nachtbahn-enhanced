@@ -13,6 +13,21 @@ Death wobbles for [NACHTBAHN](https://motatodev.itch.io/nachtbahn), and a pile o
 - **Every bike shakes differently.** Weight, fork and damping are set per bike.
 - **No meter on your screen.** You feel it in the bars. There's a one-line tip if you want it, and you can turn that off.
 
+## Headshake or tank slapper
+
+- **Headshake:** a short shake that settles by itself. You get these from small hits and bumps.
+- **Tank slapper:** the big one. The bars swing from side to side and it keeps building until you save it or crash.
+
+A headshake can turn into a tank slapper if you stay on the gas.
+
+Three levels in the settings:
+
+| Level | |
+|---|---|
+| Rare | Shakes die out quickly |
+| Normal | The default |
+| Chaos | Rougher road, and shakes are much harder to stop |
+
 ## What else is in it
 
 ![No hands](images/nohands.jpg)
