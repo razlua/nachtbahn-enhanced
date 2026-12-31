@@ -1,3 +1,4 @@
+import { addSleeves } from './sleeves.js'
 import { Wobble, clamp, near, reach } from './wobble.js'
 import { actions, bindings, defaults, padActions } from './controls.js'
 import { RideMotion } from './ride-motion.js'
@@ -32,7 +33,8 @@ export default function (game, mod) {
     curve: { name: 'Lens curvature', slider: [0, 100, 5], value: 55, unit: '%' },
     stabilize: { name: 'Horizon stabilization', slider: [0, 100, 5], value: 70, unit: '%', about: 'Higher values keep the horizon steadier in a bend.' },
     tank: { name: 'Hand on tank', key: 'KeyB', about: 'Hold to rest your left hand on the tank. Release to grip the bar again.' },
-    flutter: { name: 'Sleeve flutter', slider: [0, 300, 10], value: 150, unit: '%', about: 'How hard wind shakes your sleeves. Zero keeps the original fabric.' },
+    flutter: { name: 'Sleeve flutter', slider: [0, 300, 10], value: 150, unit: '%', about: 'How far the loose fabric lifts in the wind. Zero restores the original sleeves.' },
+    foldTravel: { name: 'Fold travel', slider: [0, 150, 5], value: 100, unit: '%', about: 'How far folds slide along your forearms. Zero keeps the folds in place.' },
     windForce: { name: 'Wind and slipstream', slider: [0, 200, 5], value: 100, unit: '%', about: 'Sitting up catches more wind. Bumps and low grip let it shake the bars.' },
     headMotion: { name: 'Helmet movement', slider: [0, 200, 5], value: 80, unit: '%', about: 'How much your head moves under braking, acceleration and bumps.' },
     roadWear: { name: 'Road imperfections', slider: [0, 200, 5], value: 100, unit: '%', about: 'How much joints, patches and grooves disturb the bike.' },
@@ -77,48 +79,11 @@ export default function (game, mod) {
 
   const T = { one: 0, none: 0, knee: 0, side: 0, stand: 0, back: 0 }
   const rider = { one: 0, none: 0, steer: 0 }
-  game.shader((text, kind) => {
-    if (kind !== 'vertex' || !text.includes('vec3 cloth()') || !text.includes('uSoft')) return text
-    return text.replace('if(uAir.w>.01){', `
-      if (uSoft > 1.0) {
-        float loose = smoothstep(uCuff + 0.002, uCuff + 0.036, s) * (1.0 - smoothstep(0.24, 0.35, s));
-        float angle = position.x * 6.283185;
-        float phase = sd * 1.93 + 0.75 * sin(uT * 5.3 + sd);
-        float fold = s * 80.0 - uT * (46.0 + 2.0 * sd) + phase + 1.1 * cos(angle);
-        float crease = s * 133.0 - uT * 71.0 + 2.0 * angle - phase;
-        float side = clamp(0.72 + 0.28 * dot(N, uAir.xyz), 0.4, 1.0);
-        float amp = min(0.021, 0.0032 * (uSoft - 1.0)) * loose * side;
-        float wave = 0.68 * sin(fold) + 0.32 * sin(crease);
-        P += N * amp * (0.38 + wave);
-        P += uAir.xyz * amp * (0.22 + 0.16 * sin(fold));
-        float slope = amp * (54.4 * cos(fold) + 42.56 * cos(crease));
-        N = normalize(N - T * clamp(slope, -0.85, 0.85));
-      }
-      if(uAir.w>.01){`).replace('A=uAir.w*uSoft*cu_', 'A=uAir.w*min(uSoft,2.0)*cu_')
-  })
-
   const rideMotion = new RideMotion()
-  let flutter = 0
-  function sleeves(dt, ride) {
-    const cloth = mount.cloth?.uSoft
-    if (!cloth || state.mode === 'pause') return
-    if (!ride || !set.flutter || menuOpen()) {
-      flutter = 0
-      cloth.value = 1
-      return
-    }
-    const speed = clamp(bike.v / 72, 0, 1.25)
-    const exposure = 1.12 - 0.58 * (bike.tuck || 0)
-    const gust = Math.min(1, Math.abs(rideMotion.wind) + 0.4 * rideMotion.rise)
-    const wake = Math.min(1, (bike.tow || 0) * 3)
-    const force = speed * speed * exposure * (1 + 0.45 * gust + 0.35 * wake)
-    flutter = near(flutter, Math.min(6.5, set.flutter * 0.032 * force), 12, dt)
-    cloth.value = 1 + flutter
-  }
-  mod.onOff(() => { if (mount.cloth?.uSoft) mount.cloth.uSoft.value = 1 })
   const wobble = new Wobble()
   const motion = wobble.motion
   const menuOpen = () => document.querySelector('#modm.on') !== null
+  addSleeves(game, mod, set, bike, state, mount, free, menuOpen)
   const riding = () => state.mode === 'ride' && free() && !menuOpen()
   const camera = new ActionCamera(game, mod, set, riding)
   game.change('settings.actionOf', old => code => {
@@ -162,7 +127,6 @@ export default function (game, mod) {
   game.on('start', () => {
     wobble.reset()
     rideMotion.reset()
-    flutter = 0
     trick = null
     hands.resetTank()
     rest = look = hang = held = points = 0
@@ -286,7 +250,6 @@ export default function (game, mod) {
     const ride = state.mode == 'ride' && free()
     const down = state.mode == 'crash'
     const shaking = ride && own()
-    sleeves(dt, ride)
     if (!shaking && state.mode != 'pause' && (wobble.size || motion.recoil || motion.dip || motion.tag)) wobble.reset()
 
     pad = ride && !menuOpen() ? padActions(set, i => game.keys.pad(i)) : new Set()

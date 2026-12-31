@@ -1,4 +1,10 @@
-# NACHTBAHN Enhanced 1.1
+# NACHTBAHN Enhanced 1.1.1
+
+* Built in Sleeve Flutter. Both sleeves move independently with speed and rider posture.
+* Added **Fold travel** alongside **Sleeve flutter**.
+* Fixed GoPro detection for Tunnel Vision when lens curvature is zero.
+
+## 1.1
 
 * **J** toggles GoPro view. Choose helmet top, chin or chest.
 * Hold **B** to rest your left hand on the tank. This overrides the previous track key while riding.

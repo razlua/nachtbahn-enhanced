@@ -18,6 +18,9 @@ export class ActionCamera {
       return base + (settings.actionFov - base) * this.mix
     })
     const film = game.get('main.post').mFin
+    this.film = film
+    film.nachtbahnGoPro = this.enabled
+    mod.onOff(() => { delete film.nachtbahnGoPro })
     const base = film.fragmentShader
     const sample = 'vec2 u=q*.5+.5;u+=roll'
     if (base.includes(sample)) {
@@ -44,6 +47,7 @@ export class ActionCamera {
 
   update(dt, bike, pressed, paused, resting) {
     if (pressed && !this.held && this.active()) this.enabled = !this.enabled
+    this.film.nachtbahnGoPro = this.enabled
     this.held = pressed
     if (paused) return
     if (!this.active()) {

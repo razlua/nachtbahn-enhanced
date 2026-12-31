@@ -1,6 +1,6 @@
-# NACHTBAHN Enhanced 1.1
+# NACHTBAHN Enhanced 1.1.1
 
-[Back to the README](README.md) · [Download 1.1](https://github.com/razlua/nachtbahn-enhanced/releases/download/v1.1/nachtbahn-enhanced.zip)
+[Back to the README](README.md) · [Releases](https://github.com/razlua/nachtbahn-enhanced/releases)
 
 Use **Free ride** for the full set of features. You can change the default keys and tune each effect in **Mod Settings**.
 
@@ -60,7 +60,8 @@ The GoPro starts on **Helmet top**. Pick a mount in settings, then tap **J** to 
 | Lens curvature | 0–100% | 55% | Bends the edges of the GoPro image. Set to zero for a straight lens. |
 | Horizon stabilization | 0–100% | 70% | Higher values keep the horizon steadier as you lean. |
 | Helmet movement | 0–200% | 80% | Controls how much the view moves under acceleration, braking and bumps. |
-| Sleeve flutter | 0–300% | 150% | Controls how much the fabric ripples with speed and rider posture. Zero restores the original fabric. |
+| Sleeve flutter | 0–300% | 150% | Controls how far loose fabric lifts. Both arms move independently and the cuffs stay anchored. Zero restores the original fabric. |
+| Fold travel | 0–150% | 100% | Controls how far creases slide along each forearm. Zero keeps creases in place while the fabric still ripples. |
 
 ## Wind and road feel
 

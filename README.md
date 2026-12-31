@@ -4,7 +4,15 @@
 
 Death wobbles for [NACHTBAHN](https://motatodev.itch.io/nachtbahn), and a pile of [other stuff](FEATURES.md) I wanted in the game.
 
-## New in 1.1
+## New in 1.1.1
+
+Sleeve Flutter is built in. The folds move up your arms as you pick up speed, ease off when you tuck and stay put at the cuffs.
+
+Press **G → Mods → Nachtbahn Enhanced**. **Sleeve flutter** controls how much the fabric lifts. **Fold travel** controls how far the creases move. Set Sleeve flutter to zero for the original sleeves.
+
+If you already use the standalone Sleeve Flutter mod, switch it off before starting Enhanced 1.1.1.
+
+## Free ride controls
 
 | Free ride | What it does |
 |:-:|---|
