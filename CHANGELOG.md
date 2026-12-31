@@ -1,9 +1,13 @@
 # NACHTBAHN Enhanced 1.1.1
 
-* Added GoPro filters, four lens options and simulated 480p, 720p and 1080p.
-* Built in Sleeve Flutter. Both sleeves move independently with speed and rider posture.
-* Added **Fold travel** alongside **Sleeve flutter**.
-* Fixed GoPro detection for Tunnel Vision when lens curvature is zero.
+* **GoPro** — Mix four lenses with four adjustable filters on any mount. Try 720p, Early HD and Wide for an older action camera look.
+* **Resolution** — Choose Native or simulate 1080p, 720p or 480p in GoPro view. Your display and recording settings stay the same.
+* **Sleeve Flutter** — Both sleeves now ripple independently as your speed and posture change. Adjust fabric lift with **Sleeve flutter** and how far the creases move with **Fold travel**.
+* Fixed camera loading on NACHTBAHN 1.7.1 and a bug that let Tunnel Vision appear in GoPro view at zero lens curvature.
+
+**Upgrading?** Disable standalone Sleeve Flutter. It's built into Enhanced now.
+
+**Known issue** — The sleeve can still clip through the tank when viewed from above.
 
 ## 1.1
 
