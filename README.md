@@ -6,6 +6,8 @@ Death wobbles for [NACHTBAHN](https://motatodev.itch.io/nachtbahn), and a pile o
 
 ## New in 1.1.1
 
+**GoPro filters** work on all three mounts. Try **720p + Early HD + Wide** for an older action camera, or **480p + Budget cam + Fisheye** for grainy footage. Tap **J** to go back to normal view. These settings only change how the picture looks in game.
+
 Sleeve Flutter is built in. The folds move up your arms as you pick up speed, ease off when you tuck and stay put at the cuffs.
 
 Press **G → Mods → Nachtbahn Enhanced**. **Sleeve flutter** controls how much the fabric lifts. **Fold travel** controls how far the creases move. Set Sleeve flutter to zero for the original sleeves.

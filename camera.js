@@ -1,3 +1,5 @@
+import { capture } from './capture.js'
+
 export const mounts = {
   'Helmet top': { height: 0.225, back: 0.075, angle: 0.235, lean: 0.34, turn: 0.105, vibration: 1.16, spring: 8 },
   Chin: { height: -0.022, back: -0.015, angle: 0.115, lean: 0.29, turn: 0.095, vibration: 1, spring: 11 },
@@ -9,7 +11,6 @@ export class ActionCamera {
     this.settings = settings
     this.mix = 0
     this.roll = this.pitch = this.yaw = 0
-    this.lens = { value: 0 }
     this.enabled = true
     this.held = false
     this.active = active
@@ -21,28 +22,7 @@ export class ActionCamera {
     this.film = film
     film.nachtbahnGoPro = this.enabled
     mod.onOff(() => { delete film.nachtbahnGoPro })
-    const base = film.fragmentShader
-    const sample = 'vec2 u=q*.5+.5;u+=roll'
-    if (base.includes(sample)) {
-      film.uniforms.actionLens = this.lens
-      const shader = 'uniform float actionLens;\n' + base.replace(sample, `
-        vec2 actionPlane = p * vec2(1., 1. / asp);
-        float corner = 1. + 1. / (asp * asp);
-        float radius = dot(actionPlane, actionPlane);
-        vec2 wide = p * (1. + .24 * radius) / (1. + .24 * corner);
-        q = mix(q, wide, actionLens);
-        vec2 u=q*.5+.5;u+=roll`)
-      film.fragmentShader = shader
-      film.needsUpdate = true
-      mod.onOff(() => {
-        this.lens.value = 0
-        if (film.fragmentShader === shader) {
-          film.fragmentShader = base
-          delete film.uniforms.actionLens
-          film.needsUpdate = true
-        }
-      })
-    }
+    this.capture = capture(film, mod, settings)
   }
 
   update(dt, bike, pressed, paused, resting) {
@@ -51,13 +31,14 @@ export class ActionCamera {
     this.held = pressed
     if (paused) return
     if (!this.active()) {
-      this.mix = this.roll = this.pitch = this.yaw = this.lens.value = 0
+      this.mix = this.roll = this.pitch = this.yaw = 0
+      this.capture(0, false)
       return
     }
     const follow = (value, target, rate) => value + (target - value) * (1 - Math.exp(-rate * dt))
     this.mix = follow(this.mix, +this.enabled, 9)
     if (Math.abs(this.mix - this.enabled) < 0.001) this.mix = +this.enabled
-    this.lens.value = this.mix * this.settings.curve / 100
+    this.capture(this.mix, this.enabled)
     const mount = this.mount
     const steady = this.settings.stabilize / 100
     const lean = Math.max(-1, Math.min(1, bike.lean))

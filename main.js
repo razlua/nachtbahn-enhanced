@@ -1,3 +1,4 @@
+import { captureSettings } from './capture.js'
 import { addSleeves } from './sleeves.js'
 import { Wobble, clamp, near, reach } from './wobble.js'
 import { actions, bindings, defaults, padActions } from './controls.js'
@@ -29,6 +30,7 @@ export default function (game, mod) {
   const set = mod.settings({
     camera: { name: 'GoPro view', key: 'KeyJ', about: 'Tap to switch between the selected mount and your normal view.' },
     cameraMount: { name: 'GoPro mount', choice: ['Helmet top', 'Chin', 'Chest'], value: 'Helmet top', about: 'Helmet top looks down over the bike. Chin follows your head. Chest leans with the bike.' },
+    ...captureSettings,
     actionFov: { name: 'GoPro field of view', slider: [80, 120, 1], value: 100, unit: '°' },
     curve: { name: 'Lens curvature', slider: [0, 100, 5], value: 55, unit: '%' },
     stabilize: { name: 'Horizon stabilization', slider: [0, 100, 5], value: 70, unit: '%', about: 'Higher values keep the horizon steadier in a bend.' },

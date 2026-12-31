@@ -1,5 +1,6 @@
 # NACHTBAHN Enhanced 1.1.1
 
+* Added GoPro filters, four lens options and simulated 480p, 720p and 1080p.
 * Built in Sleeve Flutter. Both sleeves move independently with speed and rider posture.
 * Added **Fold travel** alongside **Sleeve flutter**.
 * Fixed GoPro detection for Tunnel Vision when lens curvature is zero.

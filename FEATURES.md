@@ -56,8 +56,12 @@ The GoPro starts on **Helmet top**. Pick a mount in settings, then tap **J** to 
 
 | Setting | Range | Default | What it does |
 |---|---:|---:|---|
+| GoPro resolution | Native, 1080p, 720p, 480p | Native | Simulates a lower capture resolution up to the available image height. Display and recording settings stay the same. |
+| GoPro filter | Clean, Vivid, Early HD, Budget cam | Clean | Vivid boosts colour. Early HD adds warm tones, softness and grain. Budget cam adds colour bleed, more noise and blocky compression. |
+| Filter strength | 0–100% | 75% | Blends the filter with the clean image. Lens and resolution stay independent. |
+| GoPro lens | Wide, Linear, Superwide, Fisheye | Wide | Wide keeps the original GoPro look. Linear straightens the image, Superwide stretches the sides and Fisheye bends the frame. |
 | GoPro field of view | 80–120° | 100° | Higher values show more of the cockpit and road edges. |
-| Lens curvature | 0–100% | 55% | Bends the edges of the GoPro image. Set to zero for a straight lens. |
+| Lens curvature | 0–100% | 55% | Adjusts distortion on Wide, Superwide and Fisheye. Linear ignores this slider. |
 | Horizon stabilization | 0–100% | 70% | Higher values keep the horizon steadier as you lean. |
 | Helmet movement | 0–200% | 80% | Controls how much the view moves under acceleration, braking and bumps. |
 | Sleeve flutter | 0–300% | 150% | Controls how far loose fabric lifts. Both arms move independently and the cuffs stay anchored. Zero restores the original fabric. |
