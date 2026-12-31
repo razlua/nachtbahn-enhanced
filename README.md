@@ -2,7 +2,7 @@
 
 ![Tank slapper at 223](images/wobble.jpg)
 
-Death wobbles for [NACHTBAHN](https://motatodev.itch.io/nachtbahn), and a pile of other stuff I wanted in the game.
+Death wobbles for [NACHTBAHN](https://motatodev.itch.io/nachtbahn), and a pile of [other stuff](FEATURES.md) I wanted in the game.
 
 ## New in 1.1
 
