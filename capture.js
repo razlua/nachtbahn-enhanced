@@ -1,4 +1,4 @@
-const resolutions = { Native: 0, '1080p': 1080, '720p': 720, '480p': 480 }
+export const resolutions = { Native: 0, '1080p': 1080, '720p': 720, '480p': 480 }
 const profiles = ['Clean', 'Vivid', 'Early HD', 'Budget cam']
 const lenses = ['Wide', 'Linear', 'Superwide', 'Fisheye']
 
