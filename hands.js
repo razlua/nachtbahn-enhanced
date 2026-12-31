@@ -7,7 +7,14 @@ const POSE = {
   low: { at: [0.285, -0.07, -0.255], hold: [0.38, 0.8, 0.25], bend: 0.22 },
   leg: { at: [0.19, -0.335, -0.075], hold: [-0.32, 0.12, 0.05], bend: 0.34 }
 }
+const REST_FINGERS = [
+  { curl: [0.045, 0.21, 0.32], spread: -0.13 },
+  { curl: [0.075, 0.27, 0.39], spread: -0.025 },
+  { curl: [0.12, 0.36, 0.51], spread: 0.065 },
+  { curl: [0.17, 0.45, 0.64], spread: 0.19 }
+]
 const THUMB = [0, 0, 0.3]
+const REST_THUMB = [0.14, -0.38, 0.13]
 const TIP = { joint: [0.0015, -0.0175, -0.0125], axis: [0.264, 0.373, 0.627], turn: -0.9 }
 const AXIS = [0, 0.914, 0.406], STEM = [0, -0.17, -0.335], KEY = [0, -0.137, -0.25]
 
@@ -26,6 +33,7 @@ export class Hands {
     this.free = [0, 0]
     this.speed = [0, 0]
     this.low = this.leg = 0
+    this.resetTank()
     this.swing = 0
     this.flex = new M()
     this.wrist = 0
@@ -37,7 +45,31 @@ export class Hands {
     this.tag = new M()
   }
 
-  move(dt, want, low, leg, wind, lean) {
+  resetTank() {
+    this.rest = 0
+    this.model = null
+    this.tankHeight = -0.205
+  }
+
+  measureTank(mount) {
+    if (!mount.now || mount.now === this.model) return
+    this.model = mount.now
+    const point = this.v[8]
+    let top = -Infinity
+    for (const mesh of mount.now.meshes) {
+      if (mesh.name !== 'tank') continue
+      const position = mesh.geometry.attributes.position
+      for (let i = 0; i < position.count; i++) {
+        point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrix)
+        if (Math.abs(point.x + 0.055) < 0.016 && Math.abs(point.z + 0.135) < 0.02) top = Math.max(top, point.y)
+      }
+    }
+    this.tankHeight = Number.isFinite(top) ? top : -0.205
+  }
+
+  move(dt, want, low, leg, wind, lean, rest, mount) {
+    this.rest = soft(rest)
+    if (rest) this.measureTank(mount)
     this.time += dt
     this.wind = wind
     for (const i of [0, 1]) {
@@ -103,7 +135,8 @@ export class Hands {
       const M = this.out[i].multiplyMatrices(T, rig.M[i])
       const k = this.free[i]
       if (this.wrist && k < 0.1) M.multiply(this.flex.makeRotationX((i ? 1 : -1) * this.wrist * (1 - 10 * k)))
-      if (k < 0.002) return M
+      const tank = i ? 0 : this.rest
+      if (k < 0.002 && !tank) return M
       const go = soft(clamp((k - 0.1) / 0.9, 0, 1))
       const s = i ? 1 : -1
       const [, , from, to, aim, x, y, z] = this.v
@@ -134,6 +167,16 @@ export class Hands {
       aim.y += 0.05 * Math.sin(Math.PI * go)
       aim.z += 0.03 * Math.sin(Math.PI * go)
       this.blend(M, A, go)
+      if (tank) {
+        const arc = Math.sin(Math.PI * tank)
+        to.set(-0.036, this.tankHeight + 0.023, -0.135)
+        aim.lerp(to, tank)
+        aim.y += 0.061 * arc
+        aim.x -= 0.009 * arc
+        A.makeRotationFromEuler(this.euler(0.21, -0.42, 0.12))
+        A.multiply(B.makeBasis(x.set(-1, 0, 0), y.set(0, 0, -1), z.set(0, 1, 0)))
+        this.blend(M, A, tank)
+      }
       M.setPosition(aim)
       if (Math.abs(size - 1) > 1e-4) M.scale(x.set(size, size, size))
       return M
@@ -154,7 +197,8 @@ export class Hands {
 
   open(rig, frames) {
     for (const i of [0, 1]) {
-      const k = soft(clamp(this.free[i] * 3.2, 0, 1))
+      const tank = i ? 0 : this.rest
+      const k = soft(clamp(Math.max(this.free[i], tank) * 3.2, 0, 1))
       if (k < 0.01) continue
       const bend = i ? POSE.out.bend : (POSE.out.bend + (POSE.low.bend - POSE.out.bend) * this.low) * (1 - this.leg) + POSE.leg.bend * this.leg
       const [, , , , , , J, N, d] = this.v
@@ -162,7 +206,7 @@ export class Hands {
       H.copy(frames[i]).invert()
       const bones = rig.bones[i], bind = rig.bind[i]
       bind.forEach((finger, e) => {
-        const sway = 0.05 * this.wind * Math.sin(this.time * 9 + e * 1.3 + i)
+        const sway = 0.05 * (1 - tank) * this.wind * Math.sin(this.time * 9 + e * 1.3 + i)
         const joint = [], load = n => {
           const [a, b, c] = [0, 1, 2].map(r => bones[(2 + e * 3 + n) * 3 + r])
           return new B.constructor().set(a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w, c.x, c.y, c.z, c.w, 0, 0, 0, 1).premultiply(H)
@@ -170,18 +214,20 @@ export class Hands {
         const L = [load(0), load(1), load(2)]
         for (let n = 0; n < 3; n++) joint.push(new J.constructor().copy(finger[n].o).applyMatrix4(L[n]))
         J.copy(joint[0])
+        const rest = REST_FINGERS[e]
+        const spread = [-0.1, -0.02, 0.07, 0.17][e]
         let should = 0.06 + bend * 0.7 + 0.05 * e + sway
         for (let n = 0; n < 3; n++) {
           if (n < 2) d.copy(joint[n + 1]).sub(joint[n])
           else d.copy(finger[2].X).transformDirection(L[2]).multiplyScalar(this.along(finger))
           const is = Math.atan2(-d.z, d.y)
-          let turn = should - is
+          let turn = should + (rest.curl[n] - should) * tank - is
           while (turn > Math.PI) turn -= 2 * Math.PI
           while (turn < -Math.PI) turn += 2 * Math.PI
           turn *= k
           should += bend * (1 + 0.16 * e) + 0.04 * e
           S.makeRotationX(-turn)
-          F.makeRotationZ([-0.1, -0.02, 0.07, 0.17][e] * -k)
+          F.makeRotationZ((spread + (rest.spread - spread) * tank) * -k)
           S.premultiply(F)
           N.copy(joint[n]).applyMatrix4(S)
           S.setPosition(J.x - N.x, J.y - N.y, J.z - N.z)
@@ -193,14 +239,14 @@ export class Hands {
       for (const n of [14, 15]) {
         const [a, b, c] = [0, 1, 2].map(r => bones[n * 3 + r])
         W.set(a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w, c.x, c.y, c.z, c.w, 0, 0, 0, 1).premultiply(H)
-        S.makeRotationFromEuler(this.euler(...THUMB.map(a => a * k)))
+        S.makeRotationFromEuler(this.euler(...THUMB.map((a, j) => (a + (REST_THUMB[j] - a) * tank) * k)))
         J.set(0.0165 + 0.019, -0.052, 0.004)
         N.copy(J).applyMatrix4(S)
         S.setPosition(J.x - N.x, J.y - N.y, J.z - N.z)
         W.premultiply(S)
         if (n == 15) {
           J.set(...TIP.joint).applyMatrix4(S)
-          F.makeRotationAxis(d.set(...TIP.axis).normalize(), TIP.turn * k)
+          F.makeRotationAxis(d.set(...TIP.axis).normalize(), (TIP.turn + (-0.1 - TIP.turn) * tank) * k)
           N.copy(J).applyMatrix4(F)
           F.setPosition(J.x - N.x, J.y - N.y, J.z - N.z)
           W.premultiply(F)

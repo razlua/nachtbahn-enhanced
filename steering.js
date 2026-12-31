@@ -25,12 +25,12 @@ export class SteeringMotion {
     this.tag = this.tagSpeed = this.wrist = 0
     this.dip = this.dipSpeed = this.skid = 0
     this.previous = this.direction = this.knock = 0
-    this.rollRate = this.agitation = this.unloaded = 0
+    this.rollRate = this.agitation = this.unloaded = this.jolt = 0
     this.load = this.grip = 1
     this.contact = 1
   }
 
-  step(dt, bike, rider, level, id, impact, strike) {
+  step(dt, bike, rider, level, id, impact, strike, strength = 1, roadMotion) {
     const model = chassis[id] || chassis.eifel
     const tune = setup[level] || setup.Normal
     const speed = limit(bike.v / 75, 0, 1.5)
@@ -53,7 +53,7 @@ export class SteeringMotion {
     const transfer = limit((bike.ax || 0) / 9.81, -1.5, 1.3) * 0.38 / model.front
     const fork = limit(-(bike.ff || 0) * 4 - (bike.fv || 0) * 0.05, -0.35, 0.45)
     const load = ground * limit(gravity - transfer + fork - 0.5 * (bike.light || 0), 0, 1.85)
-    this.dipSpeed += 3 * bump + Math.min(12, 6 * strike)
+    this.dipSpeed += dt * 32 * (roadMotion?.bump || 0) + 3 * bump + Math.min(12, 6 * strike)
     this.dipSpeed += (model.spring * (0.08 * (load - 1) - this.dip) - 17 * model.damping * this.dipSpeed) * dt
     this.dip = limit(this.dip + this.dipSpeed * dt, -0.55, 0.55)
     this.load = limit(load + ground * (0.6 * this.dip + 0.025 * this.dipSpeed), 0, 1.9)
@@ -80,16 +80,22 @@ export class SteeringMotion {
       1.1 * (1 - hands) + 0.92 * slip + 0.9 * light + 1.8 * rough)
     const small = 1 / (1 + (this.amplitude / 0.115) ** 4)
     const settle = 0.24 + 0.64 * (1 - speedWeight) + 0.16 * bike.tuck + 0.47 * bike.rear
+    const shock = Math.abs(bump) + 0.4 * Math.abs(roadMotion?.bump || 0) + strike * ground
+    this.jolt = Math.max(this.jolt * Math.exp(-9 * dt), Math.min(1, shock))
+    const disturbance = limit(0.8 * light + (1 - tyre) + this.jolt, 0, 1)
+    const windLoad = (roadMotion?.exposure || 0) * disturbance
+    const windLoss = 1.3 * Math.tanh(windLoad) * (0.2 + 0.8 * small)
     const damping = (settle + 2.5 * small) * model.damping + tune.damper + 2.1 / (1 + 20 * pressure) -
-      excitation - 6.35 * weaving * pressure * tune.road * (0.29 + 0.71 * small) - rough * speedWeight * (3.2 * small + 2.45)
-    const decay = ground * limit(damping, -2.8, 8) + (1 - ground) * 4
+      excitation - windLoss - 6.35 * weaving * pressure * tune.road * (0.29 + 0.71 * small) - rough * speedWeight * (3.2 * small + 2.45)
+    const decay = ground * limit(damping + (1 - strength) * 0.8, -2.8, 8) + (1 - ground) * 4
     const omega = 47 * Math.sqrt((0.63 + 0.37 * this.grip) / model.inertia)
-    const input = road + 0.0045 * change * pressure * ground
-    this.velocity += STEERING_LIMIT * omega * kick / model.inertia
+    const turbulence = (roadMotion?.buffeting || 0) * (1 + 3 * disturbance)
+    const input = road + ground * ((roadMotion?.steer || 0) + turbulence + 0.0045 * change * pressure)
+    this.velocity += STEERING_LIMIT * omega * kick * strength / model.inertia
 
     const half = dt * 0.5
     const stiffness = omega * omega
-    const midpoint = (this.velocity + half * stiffness * (STEERING_LIMIT * input - this.angle)) /
+    const midpoint = (this.velocity + half * stiffness * (STEERING_LIMIT * input * strength - this.angle)) /
       (1 + dt * decay + half * half * stiffness)
     this.angle += dt * midpoint
     this.velocity = 2 * midpoint - this.velocity

@@ -14,6 +14,8 @@ export class Wobble {
     this.motion.reset()
     this.on = false
     this.size = this.age = this.peak = 0
+    this.practice = this.pressed = false
+    this.shift = 0
     this.fight = this.pull = 0
   }
 
@@ -30,13 +32,20 @@ export class Wobble {
     return Math.max(0, bike.land || 0)
   }
 
-  step(dt, bike, rider, how, id, impact = 0) {
+  step(dt, bike, rider, how, id, impact = 0, strength = 100, protect = false, trigger = false, roadMotion) {
     if (how === 'Off') {
       this.reset()
       return
     }
     const motion = this.motion
-    motion.step(dt, bike, rider, how, id, impact, this.landing(bike))
+    const scale = clamp(strength / 100, 0.5, 1.5)
+    if (trigger && !this.pressed && !this.on && bike.v > 8) {
+      this.start(0.52 * scale)
+      this.practice = true
+    }
+    this.pressed = trigger
+    motion.step(dt, bike, rider, how, id, impact, this.landing(bike), scale, roadMotion)
+    if (protect) motion.skid = 0
     this.fight = near(this.fight, Math.abs(rider.steer), 3.2, dt)
     this.pull = clamp(24 * motion.roll, -1, 1)
     this.size = Math.min(0.98, motion.amplitude)
@@ -50,11 +59,14 @@ export class Wobble {
       this.age = this.peak = 0
     }
     if (this.on) {
+      if (protect) this.practice = true
       this.age += dt
       this.peak = Math.max(this.peak, this.size)
       if (this.size < 0.045) {
         this.on = false
-        if (this.peak >= 0.22 && this.age > 1 && bike.v >= 16) return 'saved'
+        const bonus = !this.practice
+        this.practice = false
+        if (bonus && this.peak >= 0.22 && this.age > 1 && bike.v >= 16) return 'saved'
       }
     }
   }
@@ -87,11 +99,15 @@ export class Wobble {
   }
 }
 
-export function reach(c, wobble, rider, busy) {
+export function reach(c, wobble, rider, busy, dt = 1 / 120) {
   if (rider.none > 0.15) {
     c.gas = c.front = c.wheelie = 0
-    c.steer *= 0.3
-  } else c.steer *= 1 - 0.25 * busy
+    wobble.shift = near(wobble.shift, c.steer, 4.5, dt)
+    c.steer = wobble.shift * 0.58 * (1 - 0.65 * wobble.size)
+  } else {
+    wobble.shift = 0
+    c.steer *= 1 - 0.25 * busy
+  }
   c.steer = wobble.control(c.steer)
   return c
 }
